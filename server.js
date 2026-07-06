@@ -142,11 +142,29 @@ app.use((req, res) => {
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/cinetale';
 
 mongoose
- .connect(MONGODB_URI)
- .then(() => {
- // This runs if the connection was successful
- console.log(' Connected to MongoDB successfully!');
- console.log(` Database: ${MONGODB_URI}`);
+  .connect(MONGODB_URI)
+  .then(async () => {
+    // This runs if the connection was successful
+    console.log(' Connected to MongoDB successfully!');
+    console.log(` Database: ${MONGODB_URI}`);
+
+    // Drop obsolete global unique index on movieId if it exists
+    try {
+      const db = mongoose.connection.db;
+      const collections = await db.listCollections({ name: 'watchlists' }).toArray();
+      if (collections.length > 0) {
+        const watchlistCollection = db.collection('watchlists');
+        const indexes = await watchlistCollection.indexes();
+        const hasMovieIdIndex = indexes.some(idx => idx.name === 'movieId_1');
+        if (hasMovieIdIndex) {
+          console.log('Found obsolete movieId_1 index, dropping it...');
+          await watchlistCollection.dropIndex('movieId_1');
+          console.log('Obsolete index dropped successfully.');
+        }
+      }
+    } catch (indexError) {
+      console.error('Warning: Failed to drop obsolete index:', indexError.message);
+    }
 
  // ------------------------------------------
  // STEP 7: Start the Server

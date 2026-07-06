@@ -18,16 +18,17 @@ const mongoose = require('mongoose');
 // looks like in the database.
 
 const watchlistSchema = new mongoose.Schema({
+  // userId: Links this watchlist item to a specific user.
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true,
+  },
+
   // movieId: The unique numeric ID from TMDB.
-  // "unique: true" means no two watchlist entries
-  // can have the same movieId. This prevents users
-  // from accidentally adding the same movie twice.
-  // MongoDB will create an index on this field for
-  // faster lookups.
   movieId: {
     type: Number,
     required: [true, 'Movie ID is required'],
-    unique: true,
   },
 
   // movieTitle: The name of the movie.
@@ -47,6 +48,13 @@ const watchlistSchema = new mongoose.Schema({
     type: String,
   },
 
+  // mediaType: Whether this is a movie or TV show.
+  mediaType: {
+    type: String,
+    required: true,
+    enum: ['movie', 'tv'],
+  },
+
   // addedAt: When the movie was added to the watchlist.
   // Defaults to the current date/time automatically.
   addedAt: {
@@ -54,6 +62,11 @@ const watchlistSchema = new mongoose.Schema({
     default: Date.now,
   },
 });
+
+// Compound Unique Index: ensures that the combination of userId + movieId + mediaType is unique.
+// This allows different users to add the same movie to their watchlists, while preventing
+// a user from adding the same movie/TV show multiple times.
+watchlistSchema.index({ userId: 1, movieId: 1, mediaType: 1 }, { unique: true });
 
 // ------------------------------------------
 // Create and Export the Model
